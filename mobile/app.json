@@ -1,0 +1,30 @@
+{
+  "expo": {
+    "name": "Ecommerce",
+    "slug": "ecommerce-mobile",
+    "version": "0.1.0",
+    "sdkVersion": "50.0.0",
+    "orientation": "portrait",
+    "scheme": "ecommerce",
+    "experiments": {
+      "tsconfigPaths": true,
+      "typedRoutes": true
+    },
+    "plugins": [
+      "expo-notifications",
+      "expo-router"
+    ],
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#ffffff"
+      }
+    },
+    "web": {
+      "bundler": "metro"
+    }
+  }
+}

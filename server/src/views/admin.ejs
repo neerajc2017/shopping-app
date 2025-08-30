@@ -1,0 +1,118 @@
+
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <title>Admin Panel</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 24px; }
+    .card { border: 1px solid #ddd; padding: 16px; border-radius: 12px; margin-bottom: 16px; }
+    input, select, textarea { width: 100%; padding: 8px; margin: 6px 0; }
+    button { padding: 8px 12px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .muted { color: #666; font-size: 12px; }
+    pre { white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>Admin Panel</h1>
+  <div class="muted">Login to get an admin token. Default password from .env (ADMIN_PASS).</div>
+  <div class="card">
+    <h3>Login</h3>
+    <div class="row">
+      <input id="adminEmail" placeholder="Email (will be admin user)"/>
+      <input id="adminPass" placeholder="Admin Password" type="password" />
+    </div>
+    <button onclick="adminLogin()">Login</button>
+    <div class="muted">Token: <span id="tokenSpan"></span></div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h3>Products</h3>
+      <input id="p_title" placeholder="Title"/>
+      <textarea id="p_desc" placeholder="Description"></textarea>
+      <input id="p_price" placeholder="Price (paise)" type="number"/>
+      <input id="p_images" placeholder='Images JSON ["/img1.jpg"]'/>
+      <input id="p_stock" placeholder="Stock" type="number"/>
+      <input id="p_cat" placeholder="CategoryId" type="number"/>
+      <button onclick="createProduct()">Create</button>
+      <pre id="p_out"></pre>
+    </div>
+
+    <div class="card">
+      <h3>Orders</h3>
+      <input id="o_id" placeholder="Order ID"/>
+      <input id="o_status" placeholder="Status e.g. PACKED"/>
+      <input id="o_tracking" placeholder="Tracking notes"/>
+      <button onclick="updateOrder()">Update</button>
+      <pre id="o_out"></pre>
+    </div>
+
+    <div class="card">
+      <h3>Coupons</h3>
+      <input id="c_code" placeholder="CODE"/>
+      <input id="c_type" placeholder="flat|percent"/>
+      <input id="c_value" placeholder="value" type="number"/>
+      <input id="c_min" placeholder="min amount (optional)" type="number"/>
+      <input id="c_exp" placeholder="expiresAt ISO (optional)"/>
+      <button onclick="createCoupon()">Create</button>
+      <pre id="c_out"></pre>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Analytics</h3>
+    <button onclick="loadAnalytics()">Load</button>
+    <pre id="a_out"></pre>
+  </div>
+
+<script>
+let token = null;
+async function adminLogin() {
+  const email = document.getElementById('adminEmail').value;
+  const password = document.getElementById('adminPass').value;
+  const res = await fetch('/admin/login', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ email, password }) });
+  const data = await res.json();
+  token = data.token;
+  document.getElementById('tokenSpan').textContent = token ? token.slice(0,24)+'...' : 'Login failed';
+}
+async function createProduct() {
+  const payload = {
+    title: document.getElementById('p_title').value,
+    description: document.getElementById('p_desc').value,
+    price: Number(document.getElementById('p_price').value),
+    images: document.getElementById('p_images').value || '[]',
+    stock: Number(document.getElementById('p_stock').value),
+    categoryId: Number(document.getElementById('p_cat').value)
+  };
+  const res = await fetch('/admin/products', { method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+token}, body: JSON.stringify(payload) });
+  document.getElementById('p_out').textContent = JSON.stringify(await res.json(), null, 2);
+}
+async function updateOrder() {
+  const id = document.getElementById('o_id').value;
+  const payload = { status: document.getElementById('o_status').value, tracking: document.getElementById('o_tracking').value };
+  const res = await fetch('/admin/orders/'+id+'/status', { method:'PUT', headers:{'Content-Type':'application/json','Authorization':'Bearer '+token}, body: JSON.stringify(payload) });
+  document.getElementById('o_out').textContent = JSON.stringify(await res.json(), null, 2);
+}
+async function createCoupon() {
+  const payload = {
+    code: document.getElementById('c_code').value,
+    type: document.getElementById('c_type').value,
+    value: Number(document.getElementById('c_value').value),
+    minAmount: Number(document.getElementById('c_min').value) || null,
+    expiresAt: document.getElementById('c_exp').value || null,
+    active: true
+  };
+  const res = await fetch('/admin/coupons', { method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+token}, body: JSON.stringify(payload) });
+  document.getElementById('c_out').textContent = JSON.stringify(await res.json(), null, 2);
+}
+async function loadAnalytics() {
+  const res = await fetch('/admin/api/analytics', { headers:{'Authorization':'Bearer '+token} });
+  document.getElementById('a_out').textContent = JSON.stringify(await res.json(), null, 2);
+}
+</script>
+</body>
+</html>
